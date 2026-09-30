@@ -124,15 +124,15 @@ export const SocialVideoExportModal: React.FC<SocialVideoExportModalProps> = ({ 
   const handleDirectYouTubePublish = async () => {
     const clientId = siteSettings.youtubeOAuthClientId?.trim() || '';
     if (!clientId) {
-      setYoutubePublishState({ status: 'error', message: 'أضيفي YouTube OAuth Client ID من لوحة التحكم ← الإعدادات العامة، ثم حاولي مرة أخرى.' });
+      setYoutubePublishState({ status: 'error', message: language === 'en' ? 'Add the YouTube OAuth Client ID under Admin → General settings, then try again.' : 'أضيفي YouTube OAuth Client ID من لوحة التحكم ← الإعدادات العامة، ثم حاولي مرة أخرى.' });
       return;
     }
     if (!videoUrl) {
-      setYoutubePublishState({ status: 'error', message: 'لا يوجد ملف فيديو مرتبط بهذه المراجعة.' });
+      setYoutubePublishState({ status: 'error', message: language === 'en' ? 'No video file is linked to this review.' : 'لا يوجد ملف فيديو مرتبط بهذه المراجعة.' });
       return;
     }
     try {
-      setYoutubePublishState({ status: 'working', message: 'جاري تجهيز النشر المباشر إلى YouTube...' });
+      setYoutubePublishState({ status: 'working', message: language === 'en' ? 'Preparing direct publishing to YouTube…' : 'جاري تجهيز النشر المباشر إلى YouTube...' });
       const result = await publishVideoToYouTube({
         clientId,
         videoUrl,
@@ -140,11 +140,12 @@ export const SocialVideoExportModal: React.FC<SocialVideoExportModalProps> = ({ 
         description: platformPackages.youtube.caption,
         tags: Array.from(new Set([...keywords, ...hashtags.split(/\s+/).map(tag => tag.replace(/^#/, ''))])).filter(Boolean).slice(0, 30),
         privacyStatus: 'public',
+        language,
         onProgress: (message) => setYoutubePublishState({ status: 'working', message }),
       });
-      setYoutubePublishState({ status: 'success', message: 'تم رفع الفيديو إلى YouTube مباشرة.', url: result.url });
+      setYoutubePublishState({ status: 'success', message: language === 'en' ? 'The video was published directly to YouTube.' : 'تم رفع الفيديو إلى YouTube مباشرة.', url: result.url });
     } catch (error: any) {
-      setYoutubePublishState({ status: 'error', message: error?.message || 'تعذر النشر المباشر إلى YouTube.' });
+      setYoutubePublishState({ status: 'error', message: error?.message || (language === 'en' ? 'Direct publishing to YouTube failed.' : 'تعذر النشر المباشر إلى YouTube.') });
     }
   };
 
@@ -196,7 +197,7 @@ export const SocialVideoExportModal: React.FC<SocialVideoExportModalProps> = ({ 
         <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
           <a href={pinterestShareUrl} target="_blank" rel="noopener noreferrer" onClick={async () => { setSelectedPlatform('pinterest'); await navigator.clipboard.writeText(platformPackages.pinterest.caption); }} className="flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-600/15 px-3 py-3 text-xs font-black hover:bg-red-600/25"><PinterestIcon className="h-4 w-4" /> Pinterest</a>
           <button type="button" onClick={() => void openUpload('tiktok')} className="flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-3 text-xs font-black hover:bg-cyan-500/20"><TikTokIcon className="h-4 w-4" /> TikTok</button>
-          <button type="button" onClick={() => void handleDirectYouTubePublish()} disabled={youtubePublishState.status === 'working'} className="flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-600/15 px-3 py-3 text-xs font-black hover:bg-red-600/25 disabled:cursor-wait disabled:opacity-60"><Youtube className="h-4 w-4" /> {youtubePublishState.status === 'working' ? 'جاري النشر...' : 'YouTube مباشر'}</button>
+          <button type="button" onClick={() => void handleDirectYouTubePublish()} disabled={youtubePublishState.status === 'working'} className="flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-600/15 px-3 py-3 text-xs font-black hover:bg-red-600/25 disabled:cursor-wait disabled:opacity-60"><Youtube className="h-4 w-4" /> {youtubePublishState.status === 'working' ? (language === 'en' ? 'Publishing…' : 'جاري النشر...') : (language === 'en' ? 'Publish to YouTube' : 'نشر مباشر إلى YouTube')}</button>
           <button type="button" onClick={() => void openUpload('instagram')} className="flex items-center justify-center gap-2 rounded-xl border border-pink-500/40 bg-pink-500/10 px-3 py-3 text-xs font-black hover:bg-pink-500/20"><Instagram className="h-4 w-4" /> Instagram</button>
           <button type="button" onClick={() => void openExtraChannel('twitter')} className="flex items-center justify-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-3 text-xs font-black hover:bg-sky-500/20"><span className="text-sm font-black">X</span> X / Twitter</button>
           <button type="button" onClick={() => void openExtraChannel('snapchat')} className="flex items-center justify-center gap-2 rounded-xl border border-yellow-400/40 bg-yellow-400/10 px-3 py-3 text-xs font-black hover:bg-yellow-400/20"><span className="text-sm">👻</span> Snapchat</button>
@@ -206,7 +207,7 @@ export const SocialVideoExportModal: React.FC<SocialVideoExportModalProps> = ({ 
         {youtubePublishState.status !== 'idle' && (
           <div className={`mb-4 rounded-2xl border p-3 text-[11px] ${youtubePublishState.status === 'success' ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-100' : youtubePublishState.status === 'error' ? 'border-red-500/40 bg-red-950/30 text-red-100' : 'border-amber-500/40 bg-amber-950/30 text-amber-100'}`}>
             <div className="font-bold">{youtubePublishState.message}</div>
-            {youtubePublishState.url && <a href={youtubePublishState.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 font-black text-emerald-300 underline">فتح الفيديو على YouTube <ExternalLink className="h-3 w-3" /></a>}
+            {youtubePublishState.url && <a href={youtubePublishState.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 font-black text-emerald-300 underline">{language === 'en' ? 'Open video on YouTube' : 'فتح الفيديو على YouTube'} <ExternalLink className="h-3 w-3" /></a>}
           </div>
         )}
 
