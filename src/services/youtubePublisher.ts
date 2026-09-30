@@ -78,6 +78,7 @@ export interface YouTubePublishInput {
   description: string;
   tags?: string[];
   privacyStatus?: 'public' | 'unlisted' | 'private';
+  language?: 'ar' | 'en';
   onProgress?: (message: string) => void;
 }
 
@@ -86,26 +87,49 @@ export interface YouTubePublishResult {
   url: string;
 }
 
+const sanitizeYouTubeTags = (tags: string[]): string[] => {
+  const unique = new Set<string>();
+  let totalLength = 0;
+
+  for (const rawTag of tags) {
+    const tag = String(rawTag)
+      .replace(/^#+/, '')
+      .replace(/[<>\u0000-\u001F\u007F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 60);
+    if (!tag || /https?:\/\//i.test(tag)) continue;
+    const key = tag.toLocaleLowerCase();
+    if (unique.has(key) || totalLength + tag.length > 450) continue;
+    unique.add(key);
+    totalLength += tag.length;
+  }
+
+  return Array.from(unique);
+};
+
 export async function publishVideoToYouTube(input: YouTubePublishInput): Promise<YouTubePublishResult> {
+  const isEnglish = input.language === 'en';
   const clientId = input.clientId.trim();
   if (!clientId) throw new Error('أضيفي YouTube OAuth Client ID في الإعدادات العامة أولاً.');
 
   const videoUrl = resolveVideoUrl(input.videoUrl);
-  input.onProgress?.('جاري ربط حساب YouTube...');
+  input.onProgress?.(isEnglish ? 'Connecting your YouTube account…' : 'جاري ربط حساب YouTube...');
   const accessToken = await requestYouTubeAccessToken(clientId);
 
-  input.onProgress?.('جاري جلب ملف الفيديو من Yousra Smile...');
+  input.onProgress?.(isEnglish ? 'Loading the video file from Yousra Smile…' : 'جاري جلب ملف الفيديو من Yousra Smile...');
   const videoResponse = await fetch(videoUrl, { mode: 'cors' });
   if (!videoResponse.ok) throw new Error(`تعذر قراءة ملف الفيديو من الموقع (${videoResponse.status}).`);
   const videoBlob = await videoResponse.blob();
   if (!videoBlob.size) throw new Error('ملف الفيديو فارغ أو غير متاح.');
 
   const contentType = videoBlob.type || 'video/mp4';
+  const sanitizedTags = sanitizeYouTubeTags(input.tags || []);
   const metadata = {
     snippet: {
       title: (input.title || 'Yousra Smile Review').slice(0, 100),
       description: (input.description || '').slice(0, 5000),
-      tags: (input.tags || []).map(tag => tag.replace(/^#/, '')).filter(Boolean).slice(0, 25),
+      ...(sanitizedTags.length ? { tags: sanitizedTags.slice(0, 25) } : {}),
       categoryId: '26',
     },
     status: {
@@ -114,8 +138,8 @@ export async function publishVideoToYouTube(input: YouTubePublishInput): Promise
     },
   };
 
-  input.onProgress?.('جاري إنشاء جلسة رفع الفيديو على YouTube...');
-  const initResponse = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+  input.onProgress?.(isEnglish ? 'Starting the YouTube upload session…' : 'جاري إنشاء جلسة رفع الفيديو على YouTube...');
+  const startUploadSession = (body: typeof metadata) => fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -123,8 +147,20 @@ export async function publishVideoToYouTube(input: YouTubePublishInput): Promise
       'X-Upload-Content-Length': String(videoBlob.size),
       'X-Upload-Content-Type': contentType,
     },
-    body: JSON.stringify(metadata),
+    body: JSON.stringify(body),
   });
+
+  let initResponse = await startUploadSession(metadata);
+
+  // YouTube can reject otherwise valid metadata when a generated tag contains an
+  // unsupported character. Retry once without tags so publishing is not blocked.
+  if (!initResponse.ok && initResponse.status === 400 && sanitizedTags.length) {
+    const detail = await initResponse.clone().text().catch(() => '');
+    if (/invalid video keywords|invalidVideoKeywords/i.test(detail)) {
+      const { tags: _discardedTags, ...snippetWithoutTags } = metadata.snippet;
+      initResponse = await startUploadSession({ ...metadata, snippet: snippetWithoutTags });
+    }
+  }
 
   if (!initResponse.ok) {
     const detail = await initResponse.text().catch(() => '');
@@ -134,7 +170,7 @@ export async function publishVideoToYouTube(input: YouTubePublishInput): Promise
   const uploadUrl = initResponse.headers.get('Location');
   if (!uploadUrl) throw new Error('YouTube لم يُرجع رابط جلسة الرفع.');
 
-  input.onProgress?.('جاري رفع الفيديو مباشرة إلى قناتك...');
+  input.onProgress?.(isEnglish ? 'Uploading the video to your channel…' : 'جاري رفع الفيديو مباشرة إلى قناتك...');
   const uploadResponse = await fetch(uploadUrl, {
     method: 'PUT',
     headers: { 'Content-Type': contentType },
