@@ -118,7 +118,15 @@ export const AgentAutomationHub: React.FC = () => {
   const [isLoadingStats, setIsLoadingStats] = useState<boolean>(false);
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://yusrasmail.com';
-  const agentApiKey = 'ys_agent_secret_key_2026';
+  // The agent key is never stored in the code (the repo is public). The admin types it
+  // once per browser tab; it lives only in that tab's sessionStorage.
+  const [agentApiKey, setAgentApiKeyState] = useState<string>(() => {
+    try { return sessionStorage.getItem('ys_agent_key') || ''; } catch { return ''; }
+  });
+  const setAgentApiKey = (value: string) => {
+    setAgentApiKeyState(value);
+    try { sessionStorage.setItem('ys_agent_key', value); } catch { /* ignore */ }
+  };
 
   // Helper: Safely fetch and parse JSON responses
   const safeFetchJson = async (url: string, options?: RequestInit) => {
@@ -1227,7 +1235,7 @@ ${urlCampaignResult.hashtags?.join(' ')}
             <div className="flex items-center justify-between gap-4 text-xs font-bold text-slate-200">
               <span className="flex items-center gap-1.5 text-amber-400">
                 <Key className="w-4 h-4" />
-                حالة المفتاح السري (جاهز ومفعل بالخادم):
+                المفتاح السري (يُدخل يدوياً ولا يظهر لأحد):
               </span>
               <button
                 onClick={() => handleCopy(agentApiKey, 'key')}
@@ -1238,11 +1246,18 @@ ${urlCampaignResult.hashtags?.join(' ')}
               </button>
             </div>
             <div className="font-mono text-xs text-indigo-200 bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-800 break-all select-all flex items-center justify-between gap-2">
-              <span>{agentApiKey}</span>
-              <span className="text-[10px] text-emerald-400 font-sans font-bold bg-emerald-500/20 px-2 py-0.5 rounded-md">نشط ومربوط</span>
+              <input
+                type="password"
+                value={agentApiKey}
+                onChange={(e) => setAgentApiKey(e.target.value)}
+                placeholder="الصقي المفتاح السري هنا (لا يُحفظ في الموقع)"
+                autoComplete="off"
+                className="flex-1 bg-transparent outline-none text-indigo-200 placeholder:text-slate-500 font-mono text-xs"
+              />
+              <span className={`text-[10px] font-sans font-bold px-2 py-0.5 rounded-md ${agentApiKey ? 'text-emerald-400 bg-emerald-500/20' : 'text-amber-400 bg-amber-500/20'}`}>{agentApiKey ? 'مُدخل' : 'غير مُدخل'}</span>
             </div>
             <div className="text-[11px] text-slate-300">
-              ✅ لا يلزم إدخال أي شيء، جميع الوكلاء وأزرار الاستيراد مهيأة ومفعلة مباشرة.
+              🔒 المفتاح لا يُخزَّن في كود الموقع. أدخليه هنا مرة واحدة لكل جلسة.
             </div>
           </div>
         </div>
