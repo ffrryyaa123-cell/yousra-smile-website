@@ -18,7 +18,7 @@ import {
   Check,
   Share2
 } from 'lucide-react';
-import { optimizedImageSrcSet, optimizedImageUrl } from '../utils/imageUrl';
+import { ProductImage } from './ProductImage';
 
 interface ProductCardProps {
   product: Product;
@@ -107,17 +107,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout = 'gri
       >
         {/* Product Image */}
         <div className="relative w-full sm:w-52 h-44 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-purple-500/20">
-          <img
-            src={optimizedImageUrl(product.image, 720)}
-            srcSet={optimizedImageSrcSet(product.image)}
-            sizes="(max-width: 640px) calc(100vw - 32px), 208px"
-            loading="lazy"
-            decoding="async"
-            fetchPriority="low"
-            alt={displayTitle}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-contain p-2 transition-transform duration-700 ease-out transform-gpu group-hover:scale-105"
-          />
+          <ProductImage src={product.image} fallbacks={product.images} alt={displayTitle} sizes="(max-width: 640px) calc(100vw - 32px), 208px" className="w-full h-full object-contain p-2 transition-transform duration-700 ease-out transform-gpu group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
           {product.discountPercent > 0 && (
             <span className="absolute top-2.5 right-2.5 bg-gradient-to-r from-red-600 to-rose-600 text-white font-black text-xs px-2.5 py-1 rounded-lg shadow-md border border-red-400/40 tracking-wide flex items-center gap-1">
@@ -211,17 +201,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout = 'gri
     >
       {/* Top Image Container */}
       <div className="relative w-full h-40 sm:h-44 bg-slate-900 overflow-hidden border-b border-purple-500/20">
-        <img
-          src={optimizedImageUrl(product.image, 720)}
-          srcSet={optimizedImageSrcSet(product.image)}
-          sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) 50vw, 33vw"
-            loading="lazy"
-            decoding="async"
-            fetchPriority="low"
-          alt={displayTitle}
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-contain p-2 transition-transform duration-700 ease-out transform-gpu group-hover:scale-105"
-        />
+        <ProductImage src={product.image} fallbacks={product.images} alt={displayTitle} sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) 50vw, 33vw" className="w-full h-full object-contain p-2 transition-transform duration-700 ease-out transform-gpu group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
         {/* Overlay Badges */}
